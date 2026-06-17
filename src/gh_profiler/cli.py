@@ -1,9 +1,9 @@
 """Main CLI entry point for gh-profiler."""
 
+import argparse
 import sys
+from importlib.metadata import version
 from urllib.parse import urlparse
-
-import click
 
 from . import gh_profiler
 from .utils import cli_utils
@@ -12,49 +12,84 @@ from .utils.repo_data import repo_data
 from .utils.cli_config import cli_config
 
 
-@click.command()
-@click.argument("target", required=False)
-@click.version_option(package_name="gh-profiler")
-@click.option("--concise", is_flag=True, help="Show concise output; one flag per category.")
-@click.option("-n", "--num-targets", default=10, help="Preview: How many PRs to review?")
-# @click.option("--issues", is_flag=True, help="Profile contributors of issues rather than PRs.")
-@click.option("--back", is_flag=True, help="Look back over recently merged and closed PRs.")
-@click.option("--table-only", is_flag=True, help="For bulk processing, only show comparison table.")
-@click.option(
-    "--generate-workflow",
-    is_flag=True,
-    help="Generate a workflow that will automatically run `gh-profiler --concise` for every new PR and issue.",
-)
-@click.option("-v", "--verbose", is_flag=True, help="Verbose output, including explanations for decisions about flags.")
-@click.option("--redact", is_flag=True, help="Redact identifying information.")
-@click.option("--benchmark-fetch", is_flag=True, help="Benchmark the code that fetches external data.")
-def main(target, concise, num_targets, back, table_only, generate_workflow, verbose, redact, benchmark_fetch):
-    """Examine a GitHub user's profile, to help quickly decide how much to invest in their contributions.
+DESCRIPTION = """\
+Examine a GitHub user's profile, to help quickly decide how much to invest in their contributions.
 
-    You can target a GitHub username, or a PR/issue number from the repository you're working in.
+You can target a GitHub username, or a PR/issue number from the repository you're working in.
 
-    \b
-    Usage as a tool:
-    $ uvx gh-profiler ehmatthes
-    $ uvx gh-profiler 8
+Usage as a tool:
+`$ uvx gh-profiler ehmatthes`
+`$ uvx gh-profiler 8`
 
-    \b
-    Usage when installing gh-profiler:
-    $ gh-profiler ehmatthes
-    $ python -m gh_profiler ehmatthes
-      ...
+Usage when installing gh-profiler:
+`$ gh-profiler ehmatthes`
+`$ python -m gh_profiler ehmatthes`
+  `...`
 
-    \b
-    Bulk concise profiling of most recently opened PRs:
-    $ gh-profiler <repo-url>  # 10 most recent PRs
-    $ gh-profiler <repo-url> -n 3
-    $ gh-profiler <repo-url> --table-only
+Bulk concise profiling of most recently opened PRs:
+`$ gh-profiler <repo-url>  # 10 most recent PRs`
+`$ gh-profiler <repo-url> -n 3`
+`$ gh-profiler <repo-url> --table-only`
 
-    \b
-    Look back at most recently merged/closed PRs:
-    $ gh-profiler <repo-url> --back
-    $ gh-profiler <repo-url> --back -n 20 --table-only
-    """
+Look back at most recently merged/closed PRs:
+`$ gh-profiler <repo-url> --back`
+`$ gh-profiler <repo-url> --back -n 20 --table-only`
+"""
+
+
+def _build_parser():
+    """Build the argparse parser for gh-profiler."""
+    parser = argparse.ArgumentParser(
+        prog="gh-profiler",
+        description=DESCRIPTION,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("target", nargs="?", help="A GitHub username, or a PR/issue number.")
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"%(prog)s, version {version('gh-profiler')}",
+    )
+    parser.add_argument("--concise", action="store_true", help="Show concise output; one flag per category.")
+    parser.add_argument("-n", "--num-targets", type=int, default=10, help="Preview: How many PRs to review?")
+    # parser.add_argument("--issues", action="store_true", help="Profile contributors of issues rather than PRs.")
+    parser.add_argument("--back", action="store_true", help="Look back over recently merged and closed PRs.")
+    parser.add_argument(
+        "--table-only", action="store_true", help="For bulk processing, only show comparison table."
+    )
+    parser.add_argument(
+        "--generate-workflow",
+        action="store_true",
+        help="Generate a workflow that will automatically run `gh-profiler --concise` for every new PR and issue.",
+    )
+    parser.add_argument(
+        "-v",
+        "--verbose",
+        action="store_true",
+        help="Verbose output, including explanations for decisions about flags.",
+    )
+    parser.add_argument("--redact", action="store_true", help="Redact identifying information.")
+    parser.add_argument(
+        "--benchmark-fetch", action="store_true", help="Benchmark the code that fetches external data."
+    )
+    return parser
+
+
+def main(argv=None):
+    """Examine a GitHub user's profile, to help quickly decide how much to invest in their contributions."""
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+
+    target = args.target
+    concise = args.concise
+    num_targets = args.num_targets
+    back = args.back
+    table_only = args.table_only
+    generate_workflow = args.generate_workflow
+    verbose = args.verbose
+    redact = args.redact
+    benchmark_fetch = args.benchmark_fetch
+
     _validate_command(target, concise, num_targets, generate_workflow, verbose, redact, benchmark_fetch)
 
     # Parse CLI options.

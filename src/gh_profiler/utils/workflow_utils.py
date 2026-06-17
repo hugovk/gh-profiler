@@ -4,8 +4,6 @@ from pathlib import Path
 import sys
 import importlib.resources
 
-import click
-
 
 def generate_workflow():
     """Write a profile_contributors.yml workflow file to the user's repo."""
@@ -30,11 +28,10 @@ def _get_workflow_choice():
 
     response = ""
     while response not in ("1", "2"):
-        response = click.prompt(msg)
+        response = input(f"{msg}: ")
 
         if response not in ("1", "2"):
-            msg_invalid = "\nPlease enter 1 or 2."
-            click.echo(msg_invalid)
+            print("\nPlease enter 1 or 2.")
 
     if response == "1":
         return "concise_profile"
